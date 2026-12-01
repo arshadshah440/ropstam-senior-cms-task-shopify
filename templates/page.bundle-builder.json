@@ -1,0 +1,30 @@
+{
+  "sections": {
+    "bundle": {
+      "type": "bundle-builder",
+      "blocks": {
+        "group_1": {
+          "type": "group",
+          "settings": {
+            "title": "Choose your first item"
+          }
+        },
+        "group_2": {
+          "type": "group",
+          "settings": {
+            "title": "Choose your second item"
+          }
+        },
+        "group_3": {
+          "type": "group",
+          "settings": {
+            "title": "Choose your third item"
+          }
+        }
+      },
+      "block_order": ["group_1", "group_2", "group_3"],
+      "settings": {}
+    }
+  },
+  "order": ["bundle"]
+}
