@@ -1,0 +1,114 @@
+{% doc %}
+  Renders one selectable product inside a bundle-builder group.
+
+  @param {product} product - Product to render
+  @param {string} section_id - Parent section ID, used for unique element IDs
+  @param {number} group_index - Zero-based group index (maps to items[n] in the form)
+  @param {number} low_stock_threshold - Show "Only X left" at or below this quantity (0 = off)
+
+  @example
+  {% render 'bundle-builder-option', product: product, section_id: section.id, group_index: 0, low_stock_threshold: 5 %}
+{% enddoc %}
+
+{%- liquid
+  assign variant = product.selected_or_first_available_variant
+  assign input_id = 'BundleOption-' | append: section_id | append: '-' | append: group_index | append: '-' | append: product.id
+  assign status_id = input_id | append: '-status'
+
+  assign stock_text = ''
+  assign stock_state = 'in-stock'
+  if product.available == false
+    assign stock_text = 'Sold out'
+    assign stock_state = 'sold-out'
+  elsif low_stock_threshold > 0 and variant.inventory_management == 'shopify' and variant.inventory_policy == 'deny' and variant.inventory_quantity > 0 and variant.inventory_quantity <= low_stock_threshold
+    assign stock_text = 'Only ' | append: variant.inventory_quantity | append: ' left'
+    assign stock_state = 'low-stock'
+  endif
+-%}
+
+<li class="bundle-option" data-bundle-option data-stock="{{ stock_state }}">
+  <input
+    type="radio"
+    class="bundle-option__input"
+    id="{{ input_id }}"
+    name="items[{{ group_index }}][id]"
+    value="{{ variant.id }}"
+    required
+    data-product-title="{{ product.title | escape }}"
+    data-variant-title="{% unless product.has_only_default_variant %}{{ variant.title | escape }}{% endunless %}"
+    data-price="{{ variant.price }}"
+    data-compare-price="{{ variant.compare_at_price | default: 0 }}"
+    aria-describedby="{{ status_id }}"
+    {% unless product.available %}
+      disabled
+    {% endunless %}
+  >
+  <label class="bundle-option__card" for="{{ input_id }}">
+    <span class="bundle-option__media">
+      {%- if product.featured_media -%}
+        {{
+          product.featured_media
+          | image_url: width: 400
+          | image_tag:
+            loading: 'lazy',
+            widths: '120, 200, 300, 400',
+            sizes: '(min-width: 990px) 160px, (min-width: 750px) 25vw, 40vw',
+            alt: '',
+            class: 'bundle-option__image'
+        }}
+      {%- else -%}
+        {{ 'product-1' | placeholder_svg_tag: 'bundle-option__image bundle-option__image--placeholder' }}
+      {%- endif -%}
+    </span>
+    <span class="bundle-option__info">
+      <span class="bundle-option__title">{{ product.title | escape }}</span>
+      <span class="bundle-option__price" data-option-price>
+        {%- if variant.compare_at_price > variant.price -%}
+          <s class="bundle-option__compare">{{ variant.compare_at_price | money }}</s>
+        {%- endif -%}
+        <span>{{ variant.price | money }}</span>
+      </span>
+      <span class="bundle-option__stock bundle-option__stock--{{ stock_state }}" id="{{ status_id }}" data-option-stock>
+        {{- stock_text -}}
+      </span>
+    </span>
+  </label>
+
+  {%- unless product.has_only_default_variant or product.available == false -%}
+    {%- liquid
+      assign option_names = product.options | join: ' / '
+    -%}
+    <div class="bundle-option__variant" data-variant-picker hidden>
+      <label class="bundle-option__variant-label" for="{{ input_id }}-variant">
+        {{ option_names | escape }}
+        <span class="bundle-builder__sr-only">for {{ product.title | escape }}</span>
+      </label>
+      <select class="bundle-option__select" id="{{ input_id }}-variant" data-variant-select disabled>
+        {%- for option_variant in product.variants -%}
+          {%- liquid
+            assign low_qty = 0
+            if low_stock_threshold > 0 and option_variant.inventory_management == 'shopify' and option_variant.inventory_policy == 'deny' and option_variant.inventory_quantity > 0 and option_variant.inventory_quantity <= low_stock_threshold
+              assign low_qty = option_variant.inventory_quantity
+            endif
+          -%}
+          <option
+            value="{{ option_variant.id }}"
+            data-price="{{ option_variant.price }}"
+            data-compare-price="{{ option_variant.compare_at_price | default: 0 }}"
+            data-title="{{ option_variant.title | escape }}"
+            data-low-stock="{{ low_qty }}"
+            {% if option_variant.id == variant.id %}
+              selected
+            {% endif %}
+            {% unless option_variant.available %}
+              disabled
+            {% endunless %}
+          >
+            {{- option_variant.title | escape }} - {{ option_variant.price | money_without_trailing_zeros | strip_html -}}
+            {%- unless option_variant.available %} (Sold out){% endunless -%}
+          </option>
+        {%- endfor -%}
+      </select>
+    </div>
+  {%- endunless -%}
+</li>
