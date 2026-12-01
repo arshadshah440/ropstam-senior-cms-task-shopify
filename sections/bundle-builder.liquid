@@ -1,0 +1,350 @@
+{%- comment -%}
+  Bundle builder (Online Store 2.0 section)
+
+  Customers pick one product (and variant) from each merchant-defined group
+  and add all items to the cart in a single /cart/add.js request. Every line
+  carries the same `_bundle_id` property so the items stay linked.
+
+  Progressive enhancement: the markup is a real <form> posting to /cart/add
+  with `items[n][id]` fields, so the bundle can still be added (with each
+  product's first available variant) if JavaScript fails to load.
+{%- endcomment -%}
+
+{{ 'bundle-builder.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'bundle-builder.js' | asset_url }}" defer="defer"></script>
+
+{%- style -%}
+  .section-{{ section.id }}-padding {
+    padding-top: {{ section.settings.padding_top | times: 0.75 | round: 0 }}px;
+    padding-bottom: {{ section.settings.padding_bottom | times: 0.75 | round: 0 }}px;
+  }
+
+  @media screen and (min-width: 750px) {
+    .section-{{ section.id }}-padding {
+      padding-top: {{ section.settings.padding_top }}px;
+      padding-bottom: {{ section.settings.padding_bottom }}px;
+    }
+  }
+{%- endstyle -%}
+
+{%- liquid
+  assign products_per_group = section.settings.products_per_group
+  assign heading_id = 'BundleBuilderHeading-' | append: section.id
+  assign progress_id = 'BundleBuilderProgress-' | append: section.id
+
+  comment
+    Count only groups that actually have products, so a half-configured
+    block in the editor never produces an impossible bundle.
+  endcomment
+  assign group_count = 0
+  for block in section.blocks
+    if block.settings.products != blank or block.settings.collection.products_count > 0
+      assign group_count = group_count | plus: 1
+    endif
+  endfor
+-%}
+
+<div class="bundle-builder section-{{ section.id }}-padding page-width">
+  {%- if section.settings.heading != blank -%}
+    <h2 id="{{ heading_id }}" class="bundle-builder__heading h2">{{ section.settings.heading | escape }}</h2>
+  {%- endif -%}
+  {%- if section.settings.description != blank -%}
+    <div class="bundle-builder__description rte">{{ section.settings.description }}</div>
+  {%- endif -%}
+
+  {%- if group_count == 0 -%}
+    {%- if request.design_mode -%}
+      <div class="bundle-builder__empty">
+        {{ 'product-apparel-1' | placeholder_svg_tag: 'bundle-builder__placeholder' }}
+        <p>Add up to 3 product groups and choose a collection or products for each one.</p>
+      </div>
+    {%- endif -%}
+  {%- else -%}
+    <bundle-builder
+      class="bundle-builder__app"
+      data-section-id="{{ section.id }}"
+      data-group-count="{{ group_count }}"
+    >
+      <form
+        action="{{ routes.cart_add_url }}"
+        method="post"
+        class="bundle-builder__form"
+        {% if section.settings.heading != blank %}aria-labelledby="{{ heading_id }}"{% else %}aria-label="{{ section.settings.bundle_name | escape }}"{% endif %}
+        data-bundle-form
+      >
+        <div class="bundle-builder__groups">
+          {%- assign group_index = 0 -%}
+          {%- for block in section.blocks -%}
+            {%- liquid
+              assign group_products = block.settings.products
+              if group_products == blank
+                assign group_products = block.settings.collection.products
+              endif
+              if group_products == blank or group_products.size == 0
+                continue
+              endif
+              assign step_number = group_index | plus: 1
+              assign group_id = 'BundleGroup-' | append: section.id | append: '-' | append: group_index
+            -%}
+
+            <fieldset
+              class="bundle-builder__group"
+              id="{{ group_id }}"
+              data-bundle-group="{{ group_index }}"
+              data-group-title="{{ block.settings.title | escape }}"
+              aria-describedby="{{ group_id }}-error"
+              {{ block.shopify_attributes }}
+            >
+              <legend class="bundle-builder__legend">
+                <span class="bundle-builder__step" aria-hidden="true">{{ step_number }}</span>
+                <span class="bundle-builder__sr-only">Step {{ step_number }} of {{ group_count }}:</span>
+                {{ block.settings.title | escape }}
+              </legend>
+
+              <ul class="bundle-builder__options" role="list">
+                {%- for product in group_products limit: products_per_group -%}
+                  {%- render 'bundle-builder-option',
+                    product: product,
+                    section_id: section.id,
+                    group_index: group_index,
+                    low_stock_threshold: section.settings.low_stock_threshold
+                  -%}
+                {%- endfor -%}
+              </ul>
+
+              <p class="bundle-builder__group-error" id="{{ group_id }}-error" data-group-error hidden>
+                Please choose an item from {{ block.settings.title | escape }}.
+              </p>
+
+              {%- comment -%} No-JS fallback payload for this line. {%- endcomment -%}
+              <input type="hidden" name="items[{{ group_index }}][quantity]" value="1">
+              <input type="hidden" name="items[{{ group_index }}][properties][Bundle]" value="{{ section.settings.bundle_name | escape }}">
+            </fieldset>
+
+            {%- assign group_index = group_index | plus: 1 -%}
+          {%- endfor -%}
+        </div>
+
+        <aside class="bundle-builder__summary" aria-labelledby="BundleSummary-{{ section.id }}">
+          <h3 class="bundle-builder__summary-heading h4" id="BundleSummary-{{ section.id }}">Your bundle</h3>
+
+          <ol class="bundle-builder__slots" role="list">
+            {%- assign slot_index = 0 -%}
+            {%- for block in section.blocks -%}
+              {%- liquid
+                assign group_products = block.settings.products
+                if group_products == blank
+                  assign group_products = block.settings.collection.products
+                endif
+                if group_products == blank or group_products.size == 0
+                  continue
+                endif
+              -%}
+              <li class="bundle-builder__slot" data-summary-slot="{{ slot_index }}">
+                <span class="bundle-builder__slot-label">{{ block.settings.title | escape }}</span>
+                <span class="bundle-builder__slot-value" data-slot-value>Not selected yet</span>
+              </li>
+              {%- assign slot_index = slot_index | plus: 1 -%}
+            {%- endfor -%}
+          </ol>
+
+          <div class="bundle-builder__totals">
+            <span class="bundle-builder__total-label">Bundle total</span>
+            <span class="bundle-builder__prices">
+              {%- if section.settings.show_compare_at -%}
+                <s class="bundle-builder__compare" data-bundle-compare hidden></s>
+              {%- endif -%}
+              <strong class="bundle-builder__total" data-bundle-total>{{ 0 | money }}</strong>
+            </span>
+          </div>
+
+          <p class="bundle-builder__progress" id="{{ progress_id }}" data-bundle-progress>
+            0 of {{ group_count }} items selected
+          </p>
+
+          <button
+            type="submit"
+            class="bundle-builder__submit button button--full-width"
+            aria-describedby="{{ progress_id }}"
+            data-bundle-submit
+          >
+            <span data-submit-label>{{ section.settings.button_label | escape }}</span>
+            <span class="bundle-builder__spinner" aria-hidden="true" hidden></span>
+          </button>
+
+          <div class="bundle-builder__status" role="status" aria-live="polite" data-bundle-status></div>
+        </aside>
+      </form>
+
+      <script type="application/json" data-bundle-config>
+        {
+          "cartAddUrl": {{ routes.cart_add_url | append: '.js' | json }},
+          "cartUrl": {{ routes.cart_url | json }},
+          "moneyFormat": {{ shop.money_format | json }},
+          "bundleName": {{ section.settings.bundle_name | json }},
+          "afterAdd": {{ section.settings.after_add | json }},
+          "strings": {
+            "notSelected": "Not selected yet",
+            "progress": "[count] of [total] items selected",
+            "complete": "Bundle complete. Ready to add to cart.",
+            "incomplete": "Choose one item from each group to complete your bundle.",
+            "adding": "Adding bundle to cart...",
+            "added": {{ section.settings.success_message | json }},
+            "viewCart": "View cart",
+            "error": "Sorry, we couldn't add your bundle. Please try again.",
+            "network": "Connection problem. Check your internet connection and try again.",
+            "groupSoldOut": "Everything in this group is currently sold out, so this bundle can't be completed right now.",
+            "lowStock": "Only [count] left"
+          }
+        }
+      </script>
+    </bundle-builder>
+  {%- endif -%}
+</div>
+
+{% schema %}
+{
+  "name": "Bundle builder",
+  "tag": "section",
+  "class": "section-bundle-builder",
+  "max_blocks": 3,
+  "disabled_on": {
+    "groups": ["header", "footer"]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Build your 3-pack"
+    },
+    {
+      "type": "richtext",
+      "id": "description",
+      "label": "Description",
+      "default": "<p>Pick one item from each group. All three ship together as one bundle.</p>"
+    },
+    {
+      "type": "header",
+      "content": "Bundle"
+    },
+    {
+      "type": "text",
+      "id": "bundle_name",
+      "label": "Bundle name",
+      "default": "3-Pack Bundle",
+      "info": "Shown on each cart line as the \"Bundle\" property."
+    },
+    {
+      "type": "range",
+      "id": "products_per_group",
+      "label": "Maximum products per group",
+      "min": 2,
+      "max": 12,
+      "step": 1,
+      "default": 6
+    },
+    {
+      "type": "range",
+      "id": "low_stock_threshold",
+      "label": "Low stock message threshold",
+      "info": "Show \"Only X left\" at or below this quantity. Set to 0 to hide. Applies to inventory tracked by Shopify.",
+      "min": 0,
+      "max": 20,
+      "step": 1,
+      "default": 5
+    },
+    {
+      "type": "checkbox",
+      "id": "show_compare_at",
+      "label": "Show combined compare-at price",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "Button label",
+      "default": "Add bundle to cart"
+    },
+    {
+      "type": "text",
+      "id": "success_message",
+      "label": "Success message",
+      "default": "Bundle added to your cart."
+    },
+    {
+      "type": "select",
+      "id": "after_add",
+      "label": "After adding to cart",
+      "options": [
+        { "value": "stay", "label": "Stay on page (opens theme cart drawer if available)" },
+        { "value": "cart", "label": "Go to cart page" }
+      ],
+      "default": "stay"
+    },
+    {
+      "type": "header",
+      "content": "Section padding"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Top padding",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "default": 36
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Bottom padding",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "default": 36
+    }
+  ],
+  "blocks": [
+    {
+      "type": "group",
+      "name": "Product group",
+      "settings": [
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Group title",
+          "default": "Choose an item"
+        },
+        {
+          "type": "paragraph",
+          "content": "Pick specific products, or a collection. Specific products take priority when both are set."
+        },
+        {
+          "type": "product_list",
+          "id": "products",
+          "label": "Products",
+          "limit": 12
+        },
+        {
+          "type": "collection",
+          "id": "collection",
+          "label": "Collection"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Bundle builder",
+      "blocks": [
+        { "type": "group", "settings": { "title": "Choose your first item" } },
+        { "type": "group", "settings": { "title": "Choose your second item" } },
+        { "type": "group", "settings": { "title": "Choose your third item" } }
+      ]
+    }
+  ]
+}
+{% endschema %}
