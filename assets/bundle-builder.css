@@ -1,0 +1,410 @@
+/*
+ * Bundle builder section.
+ * Every selector is scoped to .bundle-builder. Colours inherit from Dawn's
+ * colour-scheme variables when present, with neutral fallbacks for other themes.
+ */
+
+.bundle-builder {
+  --bb-fg: rgb(var(--color-foreground, 18, 18, 18));
+  --bb-bg: rgb(var(--color-background, 255, 255, 255));
+  --bb-muted: rgba(var(--color-foreground, 18, 18, 18), 0.7);
+  --bb-border: rgba(var(--color-foreground, 18, 18, 18), 0.15);
+  --bb-accent: rgb(var(--color-button, 18, 18, 18));
+  --bb-accent-fg: rgb(var(--color-button-text, 255, 255, 255));
+  --bb-error: #b3261e;
+  --bb-success: #1b6e3a;
+  --bb-radius: 10px;
+  --bb-gap: 1.5rem;
+}
+
+.bundle-builder__sr-only {
+  border: 0;
+  clip: rect(0 0 0 0);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+.bundle-builder__heading {
+  margin: 0 0 0.5rem;
+}
+
+.bundle-builder__description {
+  color: var(--bb-muted);
+  margin-bottom: var(--bb-gap);
+}
+
+.bundle-builder__empty {
+  border: 1px dashed var(--bb-border);
+  border-radius: var(--bb-radius);
+  padding: 2rem;
+  text-align: center;
+}
+
+.bundle-builder__placeholder {
+  height: 160px;
+  max-width: 100%;
+}
+
+/* Layout: groups + sticky summary on desktop, stacked on mobile. */
+.bundle-builder__form {
+  display: grid;
+  gap: var(--bb-gap);
+}
+
+@media screen and (min-width: 990px) {
+  .bundle-builder__form {
+    align-items: start;
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+
+  .bundle-builder__summary {
+    position: sticky;
+    top: 2rem;
+  }
+}
+
+.bundle-builder__groups {
+  display: grid;
+  gap: var(--bb-gap);
+}
+
+.bundle-builder__group {
+  border: 1px solid var(--bb-border);
+  border-radius: var(--bb-radius);
+  margin: 0;
+  min-width: 0;
+  padding: 1rem;
+}
+
+.bundle-builder__group[aria-invalid='true'] {
+  border-color: var(--bb-error);
+}
+
+.bundle-builder__legend {
+  align-items: center;
+  display: flex;
+  font-size: 1.125em;
+  font-weight: 600;
+  gap: 0.625rem;
+  padding: 0 0.5rem;
+}
+
+.bundle-builder__step {
+  align-items: center;
+  background: var(--bb-accent);
+  border-radius: 50%;
+  color: var(--bb-accent-fg);
+  display: inline-flex;
+  font-size: 0.875em;
+  height: 1.75rem;
+  justify-content: center;
+  width: 1.75rem;
+}
+
+.bundle-builder__options {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+}
+
+@media screen and (min-width: 750px) {
+  .bundle-builder__options {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  }
+}
+
+.bundle-builder__group-error {
+  color: var(--bb-error);
+  font-size: 0.9375em;
+  margin: 0.75rem 0 0;
+}
+
+/* Option card: the radio stays in the accessibility tree and focus order;
+   it is only visually replaced by the card. */
+.bundle-option {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  position: relative;
+}
+
+.bundle-option__input {
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  position: absolute;
+  width: 1px;
+}
+
+.bundle-option__card {
+  background: var(--bb-bg);
+  border: 2px solid var(--bb-border);
+  border-radius: var(--bb-radius);
+  cursor: pointer;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.bundle-option__card:hover {
+  border-color: var(--bb-muted);
+}
+
+.bundle-option__input:checked + .bundle-option__card {
+  border-color: var(--bb-accent);
+  box-shadow: 0 0 0 1px var(--bb-accent);
+}
+
+.bundle-option__input:focus-visible + .bundle-option__card {
+  outline: 2px solid var(--bb-accent);
+  outline-offset: 3px;
+}
+
+.bundle-option__input:disabled + .bundle-option__card {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.bundle-option__input:disabled + .bundle-option__card .bundle-option__image {
+  filter: grayscale(1);
+}
+
+.bundle-option__media {
+  aspect-ratio: 1;
+  background: rgba(var(--color-foreground, 18, 18, 18), 0.04);
+  display: block;
+}
+
+.bundle-option__image {
+  display: block;
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+
+.bundle-option__image--placeholder {
+  fill: var(--bb-muted);
+}
+
+.bundle-option__info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.625rem 0.75rem 0.75rem;
+}
+
+.bundle-option__title {
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.bundle-option__price {
+  display: flex;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+  gap: 0.375rem;
+}
+
+.bundle-option__compare {
+  color: var(--bb-muted);
+}
+
+.bundle-option__stock {
+  font-size: 0.8125em;
+  min-height: 1.2em;
+}
+
+.bundle-option__stock--sold-out {
+  color: var(--bb-error);
+  font-weight: 600;
+}
+
+.bundle-option__stock--low-stock,
+.bundle-option[data-stock='low-stock'] .bundle-option__stock {
+  color: #8a5300;
+}
+
+.bundle-option__variant-label {
+  color: var(--bb-muted);
+  display: block;
+  font-size: 0.8125em;
+  margin-bottom: 0.25rem;
+}
+
+.bundle-option__select {
+  background: var(--bb-bg);
+  border: 1px solid var(--bb-border);
+  border-radius: 6px;
+  color: var(--bb-fg);
+  font: inherit;
+  min-height: 44px;
+  padding: 0.5rem;
+  width: 100%;
+}
+
+.bundle-option__select:focus-visible {
+  outline: 2px solid var(--bb-accent);
+  outline-offset: 2px;
+}
+
+/* Summary */
+.bundle-builder__summary {
+  background: var(--bb-bg);
+  border: 1px solid var(--bb-border);
+  border-radius: var(--bb-radius);
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+}
+
+.bundle-builder__summary-heading {
+  margin: 0;
+}
+
+.bundle-builder__slots {
+  display: grid;
+  gap: 0.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.bundle-builder__slot {
+  border-left: 3px solid var(--bb-border);
+  display: grid;
+  gap: 0.125rem;
+  padding-left: 0.75rem;
+}
+
+.bundle-builder__slot.is-selected {
+  border-left-color: var(--bb-accent);
+}
+
+.bundle-builder__slot-label {
+  color: var(--bb-muted);
+  font-size: 0.8125em;
+}
+
+.bundle-builder__totals {
+  align-items: baseline;
+  border-top: 1px solid var(--bb-border);
+  display: flex;
+  justify-content: space-between;
+  padding-top: 1rem;
+}
+
+.bundle-builder__prices {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.bundle-builder__compare {
+  color: var(--bb-muted);
+}
+
+.bundle-builder__total {
+  font-size: 1.375em;
+  font-variant-numeric: tabular-nums;
+}
+
+.bundle-builder__progress {
+  color: var(--bb-muted);
+  font-size: 0.875em;
+  margin: 0;
+}
+
+.bundle-builder__submit {
+  align-items: center;
+  background: var(--bb-accent);
+  border: 0;
+  border-radius: 6px;
+  color: var(--bb-accent-fg);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  gap: 0.5rem;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0.75rem 1.25rem;
+  width: 100%;
+}
+
+.bundle-builder__submit[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.bundle-builder__submit:focus-visible {
+  outline: 2px solid var(--bb-accent);
+  outline-offset: 3px;
+}
+
+.bundle-builder__spinner {
+  animation: bundle-builder-spin 0.7s linear infinite;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  border-right-color: transparent;
+  height: 1rem;
+  width: 1rem;
+}
+
+.bundle-builder__spinner[hidden] {
+  display: none;
+}
+
+.bundle-builder__status:empty {
+  display: none;
+}
+
+.bundle-builder__status {
+  border-radius: 6px;
+  font-size: 0.9375em;
+  padding: 0.625rem 0.75rem;
+}
+
+.bundle-builder__status[data-type='error'],
+.bundle-builder__status[data-type='blocked'] {
+  background: #fdecea;
+  color: var(--bb-error);
+}
+
+.bundle-builder__status[data-type='success'] {
+  background: #e7f4ec;
+  color: var(--bb-success);
+}
+
+.bundle-builder__status[data-type='info'] {
+  background: rgba(var(--color-foreground, 18, 18, 18), 0.05);
+}
+
+.bundle-builder__cart-link {
+  color: inherit;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bundle-option__card {
+    transition: none;
+  }
+
+  .bundle-builder__spinner {
+    animation-duration: 2s;
+  }
+}
+
+@keyframes bundle-builder-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
