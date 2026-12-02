@@ -9,6 +9,10 @@
  *   `_bundle_id` property so they stay linked in cart, checkout and orders.
  * - Custom elements re-initialise automatically when the theme editor
  *   re-renders the section, so no shopify:section:load listeners are needed.
+ * - Cart UI refresh is theme-aware, without hard dependencies:
+ *     Horizon (and themes using Shopify Standard Events): CartLinesUpdateEvent
+ *     Dawn-family themes: <cart-drawer>/<cart-notification> renderContents()
+ *     Any theme: a `bundle-builder:added` DOM event to hook into.
  */
 if (!customElements.get('bundle-builder')) {
   const REQUEST_TIMEOUT_MS = 15000;
@@ -300,23 +304,99 @@ if (!customElements.get('bundle-builder')) {
         },
       }));
 
+      // Lock the form before any await, so a double click can't submit twice.
+      this.setLoading(true);
+
       const cartUi = this.getThemeCartUi();
+      const standardEvents = await this.loadStandardEvents();
       const body = { items };
-      if (cartUi) {
-        body.sections = cartUi.getSectionsToRender().map((section) => section.id);
+
+      // Ask Shopify to render the theme's cart sections in the same request,
+      // so the drawer and counters refresh without a second round trip.
+      const sectionIds = this.getCartSectionIds(cartUi);
+      if (sectionIds.length) {
+        body.sections = sectionIds;
         body.sections_url = window.location.pathname;
       }
 
-      this.setLoading(true);
+      // Horizon listens for this event to open/refresh its cart drawer.
+      let deferred = null;
+      if (standardEvents && standardEvents.CartLinesUpdateEvent) {
+        const { CartLinesUpdateEvent } = standardEvents;
+        deferred = CartLinesUpdateEvent.createPromise();
+        this.dispatchEvent(
+          new CartLinesUpdateEvent({
+            action: 'add',
+            context: 'product',
+            lines: items.map((item) => ({ merchandiseId: String(item.id), quantity: item.quantity })),
+            promise: deferred.promise,
+          })
+        );
+      }
 
       try {
-        const cart = await this.postJSON(this.config.cartAddUrl || '/cart/add.js', body);
-        this.onAdded(cart, cartUi, bundleId);
+        const added = await this.postJSON(this.config.cartAddUrl || '/cart/add.js', body);
+
+        if (deferred) {
+          const ajaxCart = await this.fetchCart();
+          deferred.resolve({
+            cart: standardEvents.CartLinesUpdateEvent.createCartFromAjaxResponse(ajaxCart),
+            detail: {
+              items: ajaxCart.items,
+              source: 'bundle-builder',
+              sourceId: this.dataset.sectionId || '',
+              itemCount: items.length,
+              sections: added.sections,
+              didError: false,
+            },
+          });
+        }
+
+        this.onAdded(added, cartUi, bundleId, Boolean(deferred));
       } catch (error) {
+        if (deferred) {
+          deferred.reject(error);
+          if (standardEvents.CartErrorEvent) {
+            this.dispatchEvent(
+              new standardEvents.CartErrorEvent({
+                error: error.userMessage || this.t('error'),
+                code: error.network ? 'SERVICE_UNAVAILABLE' : 'INVALID',
+              })
+            );
+          }
+        }
         this.setStatus(error.userMessage || this.t('error'), 'error');
       } finally {
         this.setLoading(false);
       }
+    }
+
+    /**
+     * Shopify Standard Events, exposed by Horizon through its import map.
+     * Resolves to null in themes that don't provide it.
+     */
+    async loadStandardEvents() {
+      if (this.standardEvents !== undefined) return this.standardEvents;
+      try {
+        this.standardEvents = await import('@shopify/events');
+      } catch (error) {
+        this.standardEvents = null;
+      }
+      return this.standardEvents;
+    }
+
+    /** Section ids the theme's cart UI re-renders from (Horizon + Dawn). */
+    getCartSectionIds(cartUi) {
+      const ids = new Set();
+      document.querySelectorAll('cart-items-component[data-section-id]').forEach((el) => ids.add(el.dataset.sectionId));
+      if (cartUi) cartUi.getSectionsToRender().forEach((section) => ids.add(section.id));
+      return Array.from(ids).filter(Boolean);
+    }
+
+    async fetchCart() {
+      const response = await fetch(this.config.cartJsUrl || '/cart.js', { headers: { Accept: 'application/json' } });
+      if (!response.ok) throw new Error(`Cart fetch failed (${response.status})`);
+      return response.json();
     }
 
     /**
@@ -337,6 +417,7 @@ if (!customElements.get('bundle-builder')) {
         });
       } catch (networkError) {
         const error = new Error('Network error');
+        error.network = true;
         error.userMessage = this.t('network');
         throw error;
       } finally {
@@ -359,7 +440,7 @@ if (!customElements.get('bundle-builder')) {
       return data;
     }
 
-    onAdded(cart, cartUi, bundleId) {
+    onAdded(cart, cartUi, bundleId, themeHandled = false) {
       document.dispatchEvent(
         new CustomEvent('bundle-builder:added', { bubbles: true, detail: { bundleId, cart } })
       );
@@ -371,6 +452,12 @@ if (!customElements.get('bundle-builder')) {
 
       if (this.config.afterAdd === 'cart') {
         window.location.assign(this.config.cartUrl || '/cart');
+        return;
+      }
+
+      // Horizon already refreshed and opened its drawer from the Standard Event.
+      if (themeHandled) {
+        this.setStatus(this.t('added'), 'success', true);
         return;
       }
 
