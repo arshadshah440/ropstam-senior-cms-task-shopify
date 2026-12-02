@@ -73,6 +73,7 @@
         action="{{ routes.cart_add_url }}"
         method="post"
         class="bundle-builder__form"
+        autocomplete="off"
         {% if section.settings.heading != blank %}aria-labelledby="{{ heading_id }}"{% else %}aria-label="{{ section.settings.bundle_name | escape }}"{% endif %}
         data-bundle-form
       >
