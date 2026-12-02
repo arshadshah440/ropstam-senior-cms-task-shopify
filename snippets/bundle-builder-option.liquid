@@ -18,10 +18,10 @@
   assign stock_text = ''
   assign stock_state = 'in-stock'
   if product.available == false
-    assign stock_text = 'Sold out'
+    assign stock_text = 'sections.bundle_builder.sold_out' | t
     assign stock_state = 'sold-out'
   elsif low_stock_threshold > 0 and variant.inventory_management == 'shopify' and variant.inventory_policy == 'deny' and variant.inventory_quantity > 0 and variant.inventory_quantity <= low_stock_threshold
-    assign stock_text = 'Only ' | append: variant.inventory_quantity | append: ' left'
+    assign stock_text = 'sections.bundle_builder.low_stock' | t: count: variant.inventory_quantity
     assign stock_state = 'low-stock'
   endif
 -%}
@@ -81,7 +81,7 @@
     <div class="bundle-option__variant" data-variant-picker hidden>
       <label class="bundle-option__variant-label" for="{{ input_id }}-variant">
         {{ option_names | escape }}
-        <span class="bundle-builder__sr-only">for {{ product.title | escape }}</span>
+        <span class="bundle-builder__sr-only">{{ 'sections.bundle_builder.variant_for' | t: product: product.title }}</span>
       </label>
       <select class="bundle-option__select" id="{{ input_id }}-variant" data-variant-select disabled>
         {%- for option_variant in product.variants -%}
@@ -105,7 +105,7 @@
             {% endunless %}
           >
             {{- option_variant.title | escape }} - {{ option_variant.price | money_without_trailing_zeros | strip_html -}}
-            {%- unless option_variant.available %} (Sold out){% endunless -%}
+            {%- unless option_variant.available %} ({{ 'sections.bundle_builder.sold_out' | t }}){% endunless -%}
           </option>
         {%- endfor -%}
       </select>

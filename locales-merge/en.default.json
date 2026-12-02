@@ -1,0 +1,23 @@
+{
+  "sections": {
+    "bundle_builder": {
+      "empty_editor": "Add up to 3 product groups and choose a collection or products for each one.",
+      "step": "Step {{ number }} of {{ total }}:",
+      "choose_from_group": "Please choose an item from {{ group }}.",
+      "your_bundle": "Your bundle",
+      "not_selected": "Not selected yet",
+      "bundle_total": "Bundle total",
+      "progress": "{{ count }} of {{ total }} items selected",
+      "complete": "Bundle complete. Ready to add to cart.",
+      "incomplete": "Choose one item from each group to complete your bundle.",
+      "adding": "Adding bundle to cart...",
+      "view_cart": "View cart",
+      "error": "Sorry, we couldn't add your bundle. Please try again.",
+      "network_error": "Connection problem. Check your internet connection and try again.",
+      "group_sold_out": "Everything in this group is currently sold out, so this bundle can't be completed right now.",
+      "sold_out": "Sold out",
+      "low_stock": "Only {{ count }} left",
+      "variant_for": "for {{ product }}"
+    }
+  }
+}

@@ -44,7 +44,8 @@
   endfor
 -%}
 
-<div class="bundle-builder section-{{ section.id }}-padding page-width">
+<div class="bundle-builder section page-width page-width-normal section-{{ section.id }}-padding">
+<div class="bundle-builder__inner">
   {%- if section.settings.heading != blank -%}
     <h2 id="{{ heading_id }}" class="bundle-builder__heading h2">{{ section.settings.heading | escape }}</h2>
   {%- endif -%}
@@ -56,7 +57,7 @@
     {%- if request.design_mode -%}
       <div class="bundle-builder__empty">
         {{ 'product-apparel-1' | placeholder_svg_tag: 'bundle-builder__placeholder' }}
-        <p>Add up to 3 product groups and choose a collection or products for each one.</p>
+        <p>{{ 'sections.bundle_builder.empty_editor' | t }}</p>
       </div>
     {%- endif -%}
   {%- else -%}
@@ -97,7 +98,7 @@
             >
               <legend class="bundle-builder__legend">
                 <span class="bundle-builder__step" aria-hidden="true">{{ step_number }}</span>
-                <span class="bundle-builder__sr-only">Step {{ step_number }} of {{ group_count }}:</span>
+                <span class="bundle-builder__sr-only">{{ 'sections.bundle_builder.step' | t: number: step_number, total: group_count }}</span>
                 {{ block.settings.title | escape }}
               </legend>
 
@@ -113,7 +114,7 @@
               </ul>
 
               <p class="bundle-builder__group-error" id="{{ group_id }}-error" data-group-error hidden>
-                Please choose an item from {{ block.settings.title | escape }}.
+                {{ 'sections.bundle_builder.choose_from_group' | t: group: block.settings.title }}
               </p>
 
               {%- comment -%} No-JS fallback payload for this line. {%- endcomment -%}
@@ -126,7 +127,7 @@
         </div>
 
         <aside class="bundle-builder__summary" aria-labelledby="BundleSummary-{{ section.id }}">
-          <h3 class="bundle-builder__summary-heading h4" id="BundleSummary-{{ section.id }}">Your bundle</h3>
+          <h3 class="bundle-builder__summary-heading h4" id="BundleSummary-{{ section.id }}">{{ 'sections.bundle_builder.your_bundle' | t }}</h3>
 
           <ol class="bundle-builder__slots" role="list">
             {%- assign slot_index = 0 -%}
@@ -142,14 +143,14 @@
               -%}
               <li class="bundle-builder__slot" data-summary-slot="{{ slot_index }}">
                 <span class="bundle-builder__slot-label">{{ block.settings.title | escape }}</span>
-                <span class="bundle-builder__slot-value" data-slot-value>Not selected yet</span>
+                <span class="bundle-builder__slot-value" data-slot-value>{{ 'sections.bundle_builder.not_selected' | t }}</span>
               </li>
               {%- assign slot_index = slot_index | plus: 1 -%}
             {%- endfor -%}
           </ol>
 
           <div class="bundle-builder__totals">
-            <span class="bundle-builder__total-label">Bundle total</span>
+            <span class="bundle-builder__total-label">{{ 'sections.bundle_builder.bundle_total' | t }}</span>
             <span class="bundle-builder__prices">
               {%- if section.settings.show_compare_at -%}
                 <s class="bundle-builder__compare" data-bundle-compare hidden></s>
@@ -159,12 +160,12 @@
           </div>
 
           <p class="bundle-builder__progress" id="{{ progress_id }}" data-bundle-progress>
-            0 of {{ group_count }} items selected
+            {{ 'sections.bundle_builder.progress' | t: count: 0, total: group_count }}
           </p>
 
           <button
             type="submit"
-            class="bundle-builder__submit button button--full-width"
+            class="bundle-builder__submit button button--primary button--full-width"
             aria-describedby="{{ progress_id }}"
             data-bundle-submit
           >
@@ -180,26 +181,28 @@
         {
           "cartAddUrl": {{ routes.cart_add_url | append: '.js' | json }},
           "cartUrl": {{ routes.cart_url | json }},
+          "cartJsUrl": {{ routes.cart_url | append: '.js' | json }},
           "moneyFormat": {{ shop.money_format | json }},
           "bundleName": {{ section.settings.bundle_name | json }},
           "afterAdd": {{ section.settings.after_add | json }},
           "strings": {
-            "notSelected": "Not selected yet",
-            "progress": "[count] of [total] items selected",
-            "complete": "Bundle complete. Ready to add to cart.",
-            "incomplete": "Choose one item from each group to complete your bundle.",
-            "adding": "Adding bundle to cart...",
+            "notSelected": {{ 'sections.bundle_builder.not_selected' | t | json }},
+            "progress": {{ 'sections.bundle_builder.progress' | t: count: '[count]', total: '[total]' | json }},
+            "complete": {{ 'sections.bundle_builder.complete' | t | json }},
+            "incomplete": {{ 'sections.bundle_builder.incomplete' | t | json }},
+            "adding": {{ 'sections.bundle_builder.adding' | t | json }},
             "added": {{ section.settings.success_message | json }},
-            "viewCart": "View cart",
-            "error": "Sorry, we couldn't add your bundle. Please try again.",
-            "network": "Connection problem. Check your internet connection and try again.",
-            "groupSoldOut": "Everything in this group is currently sold out, so this bundle can't be completed right now.",
-            "lowStock": "Only [count] left"
+            "viewCart": {{ 'sections.bundle_builder.view_cart' | t | json }},
+            "error": {{ 'sections.bundle_builder.error' | t | json }},
+            "network": {{ 'sections.bundle_builder.network_error' | t | json }},
+            "groupSoldOut": {{ 'sections.bundle_builder.group_sold_out' | t | json }},
+            "lowStock": {{ 'sections.bundle_builder.low_stock' | t: count: '[count]' | json }}
           }
         }
       </script>
     </bundle-builder>
   {%- endif -%}
+</div>
 </div>
 
 {% schema %}
