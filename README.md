@@ -11,7 +11,7 @@
 | Store | Ropstam Task Store (Shopify development store, Horizon as the live theme, dressed as a snowboard shop) |
 | Homepage | https://ropstam-task-store.myshopify.com |
 | Bundle builder page | **https://ropstam-task-store.myshopify.com/pages/bundle-builder** |
-| Storefront password | `<password>` (development stores are password-protected) |
+| Storefront password | `ropstam-task-440` (development stores are password-protected) |
 
 ![Bundle builder on the live store](docs/screenshots/live-bundle-builder.jpg)
 
