@@ -17,48 +17,30 @@ jobs:
         with:
           path: bundle
 
-      # The section is linted inside a real theme so references to theme
-      # objects, assets and snippets resolve exactly as they do on a store.
+      # Lint inside a real theme so references to theme objects, snippets,
+      # assets and translations resolve exactly as they do on a store.
       - name: Fetch Horizon (Shopify reference theme)
         run: git clone --depth 1 https://github.com/Shopify/horizon.git theme
 
-      - name: Copy bundle builder files into the theme
+      - name: Install the bundle builder into the theme
         run: |
           cp bundle/sections/*.liquid theme/sections/
           cp bundle/snippets/*.liquid theme/snippets/
           cp bundle/assets/* theme/assets/
           cp bundle/templates/*.json theme/templates/
-
-      - name: Merge bundle builder translations into the theme's en.default.json
-        run: |
-          node -e '
-            const fs = require("fs");
-            const file = "theme/locales/en.default.json";
-            const base = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\/\*[\s\S]*?\*\//, ""));
-            const add = JSON.parse(fs.readFileSync("bundle/locales-merge/en.default.json", "utf8"));
-            const merge = (a, b) => { for (const k in b) a[k] = (typeof b[k] === "object" && a[k]) ? merge(a[k], b[k]) : b[k]; return a; };
-            fs.writeFileSync(file, JSON.stringify(merge(base, add), null, 2));
-          '
+          node bundle/scripts/merge-locale.mjs theme/locales/en.default.json
 
       - uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - name: Run Theme Check on the bundle builder files
-        working-directory: theme
-        run: |
-          npx --yes @shopify/cli@latest theme check --fail-level error --output json > ../report.json || true
-          node -e '
-            const r = require("../report.json");
-            const mine = r.filter(f => /bundle-builder/.test(f.path));
-            let errors = 0;
-            for (const f of mine) for (const o of f.offenses) {
-              console.log(`${o.severity === 0 ? "ERROR" : "WARN"} ${f.path}:${o.start_row + 1} ${o.check} ${o.message}`);
-              if (o.severity === 0) errors++;
-            }
-            console.log(`${mine.length} bundle-builder files checked, ${errors} errors`);
-            process.exit(errors ? 1 : 0);
-          '
+      - name: Install Theme Check
+        working-directory: bundle
+        run: npm install --no-save --no-audit --no-fund @shopify/theme-check-node
+
+      - name: Theme Check (fails on errors in bundle builder files)
+        working-directory: bundle
+        run: node scripts/theme-check.mjs ../theme
 
       - name: JavaScript syntax
         run: node --check bundle/assets/bundle-builder.js
