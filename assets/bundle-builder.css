@@ -1,20 +1,31 @@
 /*
  * Bundle builder section.
- * Every selector is scoped to .bundle-builder. Colours inherit from Dawn's
- * colour-scheme variables when present, with neutral fallbacks for other themes.
+ * Every selector is scoped to .bundle-builder. Neutrals derive from the
+ * theme's text colour (currentColor), so the section matches light and dark
+ * colour schemes. The accent follows the theme's primary button: Horizon's
+ * --color-primary-button-* variables first, then Dawn's --color-button triplets.
  */
 
 .bundle-builder {
-  --bb-fg: rgb(var(--color-foreground, 18, 18, 18));
-  --bb-bg: rgb(var(--color-background, 255, 255, 255));
-  --bb-muted: rgba(var(--color-foreground, 18, 18, 18), 0.7);
-  --bb-border: rgba(var(--color-foreground, 18, 18, 18), 0.15);
-  --bb-accent: rgb(var(--color-button, 18, 18, 18));
-  --bb-accent-fg: rgb(var(--color-button-text, 255, 255, 255));
+  --bb-fg: currentColor;
+  --bb-muted: color-mix(in srgb, currentColor 68%, transparent);
+  --bb-border: color-mix(in srgb, currentColor 16%, transparent);
+  --bb-border-strong: color-mix(in srgb, currentColor 32%, transparent);
+  --bb-subtle-bg: color-mix(in srgb, currentColor 4%, transparent);
+  --bb-accent: var(--color-primary-button-background, rgb(var(--color-button, 18, 18, 18)));
+  --bb-accent-fg: var(--color-primary-button-text, rgb(var(--color-button-text, 255, 255, 255)));
+  --bb-accent-soft: color-mix(in srgb, var(--bb-accent) 10%, transparent);
   --bb-error: #b3261e;
   --bb-success: #1b6e3a;
-  --bb-radius: 10px;
+  --bb-warning: #8a5300;
+  --bb-radius: 12px;
   --bb-gap: 1.5rem;
+}
+
+/* Horizon places section content in the centre column of its page grid. */
+.bundle-builder.section > .bundle-builder__inner {
+  grid-column: 2;
+  min-width: 0;
 }
 
 .bundle-builder__sr-only {
@@ -145,7 +156,7 @@
 }
 
 .bundle-option__card {
-  background: var(--bb-bg);
+  background: transparent;
   border: 2px solid var(--bb-border);
   border-radius: var(--bb-radius);
   cursor: pointer;
@@ -181,7 +192,7 @@
 
 .bundle-option__media {
   aspect-ratio: 1;
-  background: rgba(var(--color-foreground, 18, 18, 18), 0.04);
+  background: var(--bb-subtle-bg);
   display: block;
 }
 
@@ -231,7 +242,7 @@
 
 .bundle-option__stock--low-stock,
 .bundle-option[data-stock='low-stock'] .bundle-option__stock {
-  color: #8a5300;
+  color: var(--bb-warning);
 }
 
 .bundle-option__variant-label {
@@ -242,8 +253,8 @@
 }
 
 .bundle-option__select {
-  background: var(--bb-bg);
-  border: 1px solid var(--bb-border);
+  background: transparent;
+  border: 1px solid var(--bb-border-strong);
   border-radius: 6px;
   color: var(--bb-fg);
   font: inherit;
@@ -259,7 +270,7 @@
 
 /* Summary */
 .bundle-builder__summary {
-  background: var(--bb-bg);
+  background: var(--bb-subtle-bg);
   border: 1px solid var(--bb-border);
   border-radius: var(--bb-radius);
   display: grid;
@@ -385,7 +396,7 @@
 }
 
 .bundle-builder__status[data-type='info'] {
-  background: rgba(var(--color-foreground, 18, 18, 18), 0.05);
+  background: var(--bb-subtle-bg);
 }
 
 .bundle-builder__cart-link {
