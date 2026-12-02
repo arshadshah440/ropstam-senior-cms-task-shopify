@@ -141,6 +141,10 @@ Text and border colours come from the theme's text colour (`currentColor` with `
 | Live store, stock limit | Only 2 of the 160 cm bag exist. The 2nd bundle was added; the 3rd was refused with Shopify's message "The maximum quantity of this item is already in your cart". Shopify rejected the whole request, so **no partial bundle** reached the cart. |
 | Live store, stock display | Sold-out board greyed out and not selectable. Sold-out 155 cm bag disabled in the size picker. "Only 3 left" / "Only 2 left" low-stock labels. Compare-at prices shown. Loading state (`aria-busy`, spinner, status text) visible during each request. |
 
+| After adding the bundle on the live store | 390px mobile layout (local browser test) |
+| --- | --- |
+| ![Bundle added on the live store](docs/screenshots/live-bundle-added.jpg) | ![Mobile layout](docs/screenshots/mobile-390px.png) |
+
 ---
 
 ## Assumptions and limitations
@@ -148,6 +152,4 @@ Text and border colours come from the theme's text colour (`currentColor` with `
 - **Bundle price = the sum of the chosen variants.** The task asks for a live bundle price, not a discount. To discount bundles, pair the section with a Shopify automatic discount or a Discount Function targeting lines that share `_bundle_id`. That is checkout logic, so it is out of scope for a theme section.
 - **Linked, not merged.** The lines are linked by properties but stay separate cart lines, so a customer can remove one item. A true single "parent" bundle line needs the Cart Transform API (Shopify Functions). That's the natural next step and a deliberate trade-off here.
 - **Stock shown is a snapshot from page load.** The Cart API is the final authority, and its 422 message is shown to the customer if stock changed meanwhile.
-![Bundle added on the live store](docs/screenshots/live-bundle-added.jpg)
-
 - **Demo products.** Four accessory products (wax, board bag, stomp pad, lock) were added to the development store to demonstrate low stock, sold-out variants and sale prices. They have no product photos, so they show Shopify's placeholder image.
