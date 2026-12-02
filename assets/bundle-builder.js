@@ -87,8 +87,10 @@ if (!customElements.get('bundle-builder')) {
 
       this.onChange = this.onChange.bind(this);
       this.onSubmit = this.onSubmit.bind(this);
+      this.onPageShow = this.onPageShow.bind(this);
       this.form.addEventListener('change', this.onChange);
       this.form.addEventListener('submit', this.onSubmit);
+      window.addEventListener('pageshow', this.onPageShow);
 
       this.flagUnavailableGroups();
 
@@ -104,6 +106,7 @@ if (!customElements.get('bundle-builder')) {
       if (!this.form) return;
       this.form.removeEventListener('change', this.onChange);
       this.form.removeEventListener('submit', this.onSubmit);
+      window.removeEventListener('pageshow', this.onPageShow);
       this.initialised = false;
     }
 
@@ -450,30 +453,74 @@ if (!customElements.get('bundle-builder')) {
         window.publish(window.PUB_SUB_EVENTS.cartUpdate, { source: 'bundle-builder', cartData: cart });
       }
 
-      if (this.config.afterAdd === 'cart') {
-        window.location.assign(this.config.cartUrl || '/cart');
+      // Redirect options: keep the form locked while the browser navigates away.
+      const destinations = { checkout: this.config.checkoutUrl || '/checkout', cart: this.config.cartUrl || '/cart' };
+      const destination = destinations[this.config.afterAdd];
+      if (destination) {
+        this.isRedirecting = true;
+        this.setStatus(this.t(this.config.afterAdd === 'checkout' ? 'redirectCheckout' : 'redirectCart'), 'info');
+        window.location.assign(destination);
         return;
       }
 
-      // Horizon already refreshed and opened its drawer from the Standard Event.
+      // Stay on page: let the theme refresh its cart UI, then clear the
+      // selection so the customer can start a new bundle straight away.
+      let cartLink = true;
       if (themeHandled) {
-        this.setStatus(this.t('added'), 'success', true);
-        return;
-      }
-
-      if (cartUi && cart.sections) {
+        // Horizon already refreshed and opened its drawer from the Standard Event.
+      } else if (cartUi && cart.sections) {
         try {
           const firstItem = (cart.items && cart.items[0]) || {};
           cartUi.classList.remove('is-empty');
           cartUi.renderContents({ ...firstItem, sections: cart.sections });
-          this.setStatus(this.t('added'), 'success');
-          return;
+          cartLink = false;
         } catch (renderError) {
-          // Theme API changed: fall through to the inline confirmation.
+          // Theme API changed: fall back to the inline confirmation with a cart link.
         }
       }
 
-      this.setStatus(this.t('added'), 'success', true);
+      this.resetSelection();
+      this.setStatus(this.t('added'), 'success', cartLink);
+    }
+
+    /**
+     * Return every group to its initial state: no product chosen, variant
+     * pickers back on their default variant (restoring card price and stock
+     * text), and validation errors cleared. Sold-out group notices stay.
+     */
+    resetSelection() {
+      this.groups.forEach((group) => {
+        group.querySelectorAll('[data-variant-select]').forEach((select) => {
+          const defaultOption = Array.from(select.options).find((option) => option.defaultSelected) || select.options[0];
+          if (defaultOption) {
+            select.value = defaultOption.value;
+            this.applyVariant(select);
+          }
+          select.disabled = true;
+          const picker = select.closest('[data-variant-picker]');
+          if (picker) picker.hidden = true;
+        });
+
+        group.querySelectorAll('input[type="radio"]').forEach((radio) => {
+          radio.checked = false;
+        });
+
+        if (!group.classList.contains('is-unavailable')) this.clearGroupError(group);
+      });
+
+      this.render();
+    }
+
+    /**
+     * Back/forward cache: returning from checkout restores this page exactly as
+     * it was when we navigated away (still "loading"). Unlock and reset it.
+     */
+    onPageShow(event) {
+      if (!event.persisted || !this.isRedirecting) return;
+      this.isRedirecting = false;
+      this.setLoading(false);
+      this.setStatus('');
+      this.resetSelection();
     }
 
     /** Dawn-compatible <cart-drawer>/<cart-notification>, if the theme has one. */
@@ -489,6 +536,7 @@ if (!customElements.get('bundle-builder')) {
     /* ---------------------------------------------------------------- */
 
     setLoading(isLoading) {
+      if (!isLoading && this.isRedirecting) return; // Stay locked while navigating away.
       this.isSubmitting = isLoading;
       this.form.setAttribute('aria-busy', String(isLoading));
       this.submitButton.classList.toggle('is-loading', isLoading);
