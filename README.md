@@ -34,6 +34,8 @@ The repo mirrors a theme's folder structure, so the files can be copied straight
 ├── assets/bundle-builder.css               # Scoped, theme-aware styles
 ├── templates/page.bundle-builder.json      # Page template with a 3-group preset
 ├── locales-merge/en.default.json           # Storefront translations to merge into the theme's locale
+├── scripts/merge-locale.mjs                # Safe locale merge (JSONC-aware, keeps the theme's keys)
+├── scripts/theme-check.mjs                 # Theme Check runner scoped to the bundle builder files
 └── .github/workflows/theme-check.yml       # Shopify Theme Check inside Horizon on every push
 ```
 
@@ -50,15 +52,9 @@ shopify theme pull --store your-store.myshopify.com --theme <theme-id>
 # 2. Copy the section files in
 cp -r ../ropstam-senior-cms-task-shopify/{sections,snippets,assets,templates} .
 
-# 3. Merge the translations into the theme's English locale (keeps the theme's own keys
-#    and its header comment; never overwrite the file)
-node -e '
-  const fs = require("fs"), f = "locales/en.default.json";
-  const raw = fs.readFileSync(f, "utf8"), header = (raw.match(/^\/\*[\s\S]*?\*\/\s*/) || [""])[0];
-  const base = JSON.parse(raw.slice(header.length));
-  const add = JSON.parse(fs.readFileSync("../ropstam-senior-cms-task-shopify/locales-merge/en.default.json", "utf8"));
-  const merge = (a, b) => { for (const k in b) a[k] = typeof b[k] === "object" && a[k] ? merge(a[k], b[k]) : b[k]; return a; };
-  fs.writeFileSync(f, header + JSON.stringify(merge(base, add), null, 2));'
+# 3. Merge the translations into the theme's English locale. The script keeps the
+#    theme's own keys and header comment, and understands commented (JSONC) locale files.
+node ../ropstam-senior-cms-task-shopify/scripts/merge-locale.mjs locales/en.default.json
 
 # 4. Preview, then push as an unpublished theme for review
 shopify theme dev --store your-store.myshopify.com
@@ -134,7 +130,7 @@ Text and border colours come from the theme's text colour (`currentColor` with `
 
 | Check | Result |
 | --- | --- |
-| Shopify Theme Check (`@shopify/theme-check-node`) inside Dawn, and in CI inside Horizon | 0 offenses in the bundle builder files |
+| Shopify Theme Check (`@shopify/theme-check-node`) inside Dawn, and in CI inside Horizon | 0 errors in the bundle builder files. One intentional warning in Horizon: `page-width` is Dawn's layout class, kept for Dawn compatibility. |
 | Shopify's own validation on upload to the store | Caught one schema issue Theme Check does not check: a select option label over 50 characters. Fixed in `fix: shorten after_add option label`. |
 | Uploaded files vs repository | MD5 checksums of all 4 files on the store match this repo |
 | Browser tests (Chrome via Playwright, section rendered with mock data, cart API mocked) | Empty-group validation, keyboard selection, variant switching (price and stock update), shared `_bundle_id` in the payload, a double click sends one request, loading state, 200 / 422 / network-failure handling, fully sold-out group, 390px mobile layout |
