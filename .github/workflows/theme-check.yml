@@ -29,6 +29,17 @@ jobs:
           cp bundle/assets/* theme/assets/
           cp bundle/templates/*.json theme/templates/
 
+      - name: Merge bundle builder translations into the theme's en.default.json
+        run: |
+          node -e '
+            const fs = require("fs");
+            const file = "theme/locales/en.default.json";
+            const base = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\/\*[\s\S]*?\*\//, ""));
+            const add = JSON.parse(fs.readFileSync("bundle/locales-merge/en.default.json", "utf8"));
+            const merge = (a, b) => { for (const k in b) a[k] = (typeof b[k] === "object" && a[k]) ? merge(a[k], b[k]) : b[k]; return a; };
+            fs.writeFileSync(file, JSON.stringify(merge(base, add), null, 2));
+          '
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
