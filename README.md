@@ -8,9 +8,11 @@
 
 | | |
 | --- | --- |
-| Store | Ropstam Task Store (Shopify development store, Horizon 4.5 theme) |
+| Store | Ropstam Task Store (Shopify development store, Horizon 4.5 as the live theme) |
 | Bundle builder page | **https://ropstam-task-store.myshopify.com/pages/bundle-builder** |
 | Storefront password | `<password>` (development stores are password-protected) |
+
+![Bundle builder on the live store](docs/screenshots/live-bundle-builder.jpg)
 
 The demo is a "Snowboard Starter Pack" built from 3 groups:
 
@@ -135,7 +137,9 @@ Text and border colours come from the theme's text colour (`currentColor` with `
 | Uploaded files vs repository | MD5 checksums of all 4 files on the store match this repo |
 | Browser tests (Chrome via Playwright, section rendered with mock data, cart API mocked) | Empty-group validation, keyboard selection, variant switching (price and stock update), shared `_bundle_id` in the payload, a double click sends one request, loading state, 200 / 422 / network-failure handling, fully sold-out group, 390px mobile layout |
 | Horizon integration (Standard Events stubbed through an import map) | `CartLinesUpdateEvent` dispatched with all 3 lines and resolved with the updated cart; on failure the promise is rejected and `CartErrorEvent` is dispatched |
-| Live store | Tested on the demo store: see the demo section above |
+| Live store, real Cart API (Horizon, Chrome) | Board (Powder variant) + low-stock wax + 160 cm bag: total **$797.95** matches. One request added 3 lines sharing one `_bundle_id`, positions `1/3`, `2/3`, `3/3`, `Bundle: Snowboard Starter Pack`. Horizon's cart counter updated through Standard Events, and the success message appeared. |
+| Live store, stock limit | Only 2 of the 160 cm bag exist. The 2nd bundle was added; the 3rd was refused with Shopify's message "The maximum quantity of this item is already in your cart". Shopify rejected the whole request, so **no partial bundle** reached the cart. |
+| Live store, stock display | Sold-out board greyed out and not selectable. Sold-out 155 cm bag disabled in the size picker. "Only 3 left" / "Only 2 left" low-stock labels. Compare-at prices shown. Loading state (`aria-busy`, spinner, status text) visible during each request. |
 
 ---
 
@@ -144,4 +148,6 @@ Text and border colours come from the theme's text colour (`currentColor` with `
 - **Bundle price = the sum of the chosen variants.** The task asks for a live bundle price, not a discount. To discount bundles, pair the section with a Shopify automatic discount or a Discount Function targeting lines that share `_bundle_id`. That is checkout logic, so it is out of scope for a theme section.
 - **Linked, not merged.** The lines are linked by properties but stay separate cart lines, so a customer can remove one item. A true single "parent" bundle line needs the Cart Transform API (Shopify Functions). That's the natural next step and a deliberate trade-off here.
 - **Stock shown is a snapshot from page load.** The Cart API is the final authority, and its 422 message is shown to the customer if stock changed meanwhile.
+![Bundle added on the live store](docs/screenshots/live-bundle-added.jpg)
+
 - **Demo products.** Four accessory products (wax, board bag, stomp pad, lock) were added to the development store to demonstrate low stock, sold-out variants and sale prices. They have no product photos, so they show Shopify's placeholder image.
