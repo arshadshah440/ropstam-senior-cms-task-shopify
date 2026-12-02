@@ -16,7 +16,6 @@
   --bb-accent-fg: var(--color-primary-button-text, rgb(var(--color-button-text, 255, 255, 255)));
   --bb-accent-soft: color-mix(in srgb, var(--bb-accent) 10%, transparent);
   --bb-error: #b3261e;
-  --bb-success: #1b6e3a;
   --bb-warning: #8a5300;
   --bb-radius: 12px;
   --bb-gap: 1.5rem;
@@ -392,18 +391,8 @@
   color: var(--bb-error);
 }
 
-.bundle-builder__status[data-type='success'] {
-  background: #e7f4ec;
-  color: var(--bb-success);
-}
-
 .bundle-builder__status[data-type='info'] {
   background: var(--bb-subtle-bg);
-}
-
-.bundle-builder__cart-link {
-  color: inherit;
-  font-weight: 600;
 }
 
 @media (prefers-reduced-motion: reduce) {
