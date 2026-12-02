@@ -194,6 +194,8 @@
   aspect-ratio: 1;
   background: var(--bb-subtle-bg);
   display: block;
+  /* Makes the 1:1 ratio strict: without it, a tall image can stretch the box. */
+  overflow: hidden;
 }
 
 .bundle-option__image {
