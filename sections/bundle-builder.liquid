@@ -32,6 +32,9 @@
   assign heading_id = 'BundleBuilderHeading-' | append: section.id
   assign progress_id = 'BundleBuilderProgress-' | append: section.id
 
+  # Locale-aware checkout URL: routes.root_url is "/" or a prefix such as "/fr".
+  assign checkout_url = routes.root_url | append: '/checkout' | replace: '//', '/'
+
   comment
     Count only groups that actually have products, so a half-configured
     block in the editor never produces an impossible bundle.
@@ -182,6 +185,7 @@
           "cartAddUrl": {{ routes.cart_add_url | append: '.js' | json }},
           "cartUrl": {{ routes.cart_url | json }},
           "cartJsUrl": {{ routes.cart_url | append: '.js' | json }},
+          "checkoutUrl": {{ checkout_url | json }},
           "moneyFormat": {{ shop.money_format | json }},
           "bundleName": {{ section.settings.bundle_name | json }},
           "afterAdd": {{ section.settings.after_add | json }},
@@ -192,6 +196,8 @@
             "incomplete": {{ 'sections.bundle_builder.incomplete' | t | json }},
             "adding": {{ 'sections.bundle_builder.adding' | t | json }},
             "added": {{ section.settings.success_message | json }},
+            "redirectCheckout": {{ 'sections.bundle_builder.redirect_checkout' | t | json }},
+            "redirectCart": {{ 'sections.bundle_builder.redirect_cart' | t | json }},
             "viewCart": {{ 'sections.bundle_builder.view_cart' | t | json }},
             "error": {{ 'sections.bundle_builder.error' | t | json }},
             "network": {{ 'sections.bundle_builder.network_error' | t | json }},
@@ -280,10 +286,12 @@
       "id": "after_add",
       "label": "After adding to cart",
       "options": [
-        { "value": "stay", "label": "Stay on page and open the cart drawer" },
+        { "value": "stay", "label": "Stay on page and reset the selection" },
+        { "value": "checkout", "label": "Go to checkout" },
         { "value": "cart", "label": "Go to cart page" }
       ],
-      "default": "stay"
+      "default": "stay",
+      "info": "When staying, the theme's cart drawer or counter updates and the customer can build another bundle."
     },
     {
       "type": "header",

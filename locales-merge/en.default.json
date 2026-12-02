@@ -17,7 +17,9 @@
       "group_sold_out": "Everything in this group is currently sold out, so this bundle can't be completed right now.",
       "sold_out": "Sold out",
       "low_stock": "Only {{ count }} left",
-      "variant_for": "for {{ product }}"
+      "variant_for": "for {{ product }}",
+      "redirect_checkout": "Bundle added. Taking you to checkout...",
+      "redirect_cart": "Bundle added. Taking you to your cart..."
     }
   }
 }
